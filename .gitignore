@@ -1,0 +1,15 @@
+# Build output
+bin/
+obj/
+out/
+build/
+android/tools/
+.vs/
+*.user
+
+# Signing keys must never be committed
+*.jks
+*.keystore
+*.p12
+password.txt
+signing/

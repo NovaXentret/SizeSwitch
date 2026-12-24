@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>SizeSwitch</AssemblyName>
+    <RootNamespace>SizeSwitch</RootNamespace>
+    <Version>1.1.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <DebugType>none</DebugType>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="MeaMod.DNS"><HintPath>MeaMod.DNS.dll</HintPath><Private>false</Private></Reference>
+    <EmbeddedResource Include="MeaMod.DNS.dll" LogicalName="MeaMod.DNS.dll" />
+    <EmbeddedResource Include="icons/Reset size.png" LogicalName="Reset size.png" />
+    <EmbeddedResource Include="icons/Smooth resizing.png" LogicalName="Smooth resizing.png" />
+    <EmbeddedResource Include="icons/Resizing speed.png" LogicalName="Resizing speed.png" />
+    <EmbeddedResource Include="icon.ico" LogicalName="icon.ico" />
+  </ItemGroup>
+</Project>

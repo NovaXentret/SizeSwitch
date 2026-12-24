@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#FF8B5CF6</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorPrimary">@color/accent</item>
+        <item name="android:colorPrimaryDark">#FF14102A</item>
+        <item name="android:windowBackground">@color/start</item>
+        <item name="android:alertDialogTheme">@style/Dialog</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#FFB9A0FF</item>
+        <item name="android:colorBackground">#FF1F1A3C</item>
+        <item name="android:colorBackgroundFloating">#FF1F1A3C</item>
+    </style>
+    <color name="start">#FF14102A</color>
+</resources>

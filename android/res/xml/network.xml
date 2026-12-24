@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VRChat's local OSCQuery server only speaks plain HTTP on your own network. -->
+<network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>

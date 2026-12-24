@@ -1,0 +1,83 @@
+<img src="docs/icon.png" width="96" align="right" alt="SizeSwitch icon">
+
+# SizeSwitch
+
+Set your exact avatar height in VRChat, in feet or meters, from your PC, your phone, or your avatar's own menu.
+
+**Idea, design direction and testing by [NovaXentret](https://github.com/NovaXentret). Code written with Claude, Anthropic's AI.**
+
+<p>
+<img src="docs/windows-height.png" width="300" alt="The Windows app's height tab">
+<img src="docs/windows-menu.png" width="300" alt="The Windows app's avatar menu tab">
+<img src="docs/android.png" width="180" alt="The Android app">
+</p>
+
+## What it does
+
+- **Exact heights.** Type `6'1` or `1.85` and the other unit fills itself in.
+- **Presets**, plus your own reset height for each avatar.
+- **Smooth resizing** over 0 to 10 seconds, or instant.
+- **Avatar menus.** The Windows app makes a VRCFury prefab with the sizes you pick, a reset button, a smooth resizing toggle and a speed dial. It uses 0 bits of synced parameters.
+- **Stays in sync.** Change something in the avatar's menu and the app follows, and the other way around.
+
+<img src="docs/avatar-menu-icons.png" width="420" alt="Icons for reset, smooth resizing and resizing speed">
+
+## Getting started
+
+In VRChat, turn on **Action Menu > Options > OSC > Enabled**. Heights are eye heights, the same number VRChat's own height menu shows.
+
+### Windows
+
+1. Download `SizeSwitch.zip` from the Releases page and unzip it.
+2. Run `SizeSwitch.exe`. There's nothing to install. It isn't code-signed, so Windows may warn you: **More info > Run anyway**.
+
+Closing the window keeps it running by the clock. Right-click its icon to quit.
+
+### Android (for standalone headsets)
+
+1. Download `SizeSwitch.apk` from the Releases page and install it. Needs Android 8 or newer.
+2. Put the phone on the same Wi-Fi as the headset and open the app.
+
+It can also control VRChat on a PC. A PC doesn't share your current height with other devices, though, so it may stay blank until your height or avatar changes.
+
+### Adding the size menu to an avatar
+
+You need [VRCFury](https://vrcfury.com) in the avatar's Unity project.
+
+1. In the Windows app, open **Make an avatar menu**, name the avatar, and add sizes.
+2. Click **Create Unity package** and import it into the project.
+3. Drag the prefab from `Assets/SizeSwitch/<name>/` onto the avatar and upload. Quest users load the Quest version of an avatar, so that one needs the prefab too.
+4. If you've uploaded this avatar before, wear it and use **Options > OSC > Reset Config** once in VRChat.
+
+The menu only works while SizeSwitch is running on your PC or phone.
+
+## If something doesn't work
+
+- **The menu buttons do nothing.** Use **Reset Config**, then switch to another avatar and back. If that doesn't help, restart VRChat.
+- **"Scaling is off here".** The world has turned avatar scaling off, and SizeSwitch can't override that.
+- **The phone can't find VRChat.** Check that both are on the same Wi-Fi and that it isn't a guest network. You can also enter the headset's IP address.
+
+## Building it yourself
+
+**Windows app:** install the .NET SDK (8 or newer), then:
+
+```
+cd windows
+dotnet build -c Release
+```
+
+**Android app** (on Linux):
+
+```
+cd android
+./get-tools.sh
+KEY=/path/to/key.jks KEYPASS=yourpassword ./build.sh
+```
+
+## License
+
+Free for personal and other noncommercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You can use it, change it and share it, but you can't sell it or use its code in a paid project. If you share it, keep the [NOTICE](NOTICE) line with it.
+
+The Windows app includes MeaMod.DNS, which is under the MIT License; see [THIRD-PARTY.md](THIRD-PARTY.md).
+
+SizeSwitch is a fan-made tool and isn't affiliated with or endorsed by VRChat or VRCFury.
