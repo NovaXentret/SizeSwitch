@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
         engine = Engine.get(this); ui = new Ui(this);
         getWindow().setBackgroundDrawable(new Ui.Mesh()); getWindow().setStatusBarColor(Color.TRANSPARENT); getWindow().setNavigationBarColor(0xFF14102A);
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setClipToPadding(false);
-        LinearLayout page = ui.column(header(), heightCard(), smoothCard(), presetCard(), connectionCard()); page.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(20));
+        LinearLayout page = ui.column(header(), heightCard(), smoothCard(), presetCard(), connectionCard(), credits()); page.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(20));
         page.setFocusableInTouchMode(true); // So the keyboard doesn't open by itself.
         LinearLayout mid = ui.row(page); mid.setGravity(Gravity.CENTER_HORIZONTAL);
         // On a tablet or in a headset the page stays a comfortable width.
@@ -136,6 +136,12 @@ public class MainActivity extends Activity {
         keep = sw("Keep running in the background"); keep.setOnCheckedChangeListener((v, on) -> { if (filling) return; engine.prefs.edit().putBoolean("keep", on).apply(); if (on) startKeeping(); else KeepService.set(this, false); });
         TextView why = ui.text("Your avatar's menu only works while this app is running.", 13, Ui.DIM, false);
         return ui.card(ui.title("VRChat"), hosts, ui.with(add, ui.wide(0, 10)), ui.with(keep, ui.wide(0, 8)), why);
+    }
+    private View credits() {
+        TextView who = ui.text("Idea, design and testing by NovaXentret.\nCode written with Claude.", 13, Ui.DIM, false); who.setGravity(Gravity.CENTER);
+        TextView site = ui.text("View on GitHub", 14, 0xFFBEA5FF, true); site.setGravity(Gravity.CENTER); site.setMinHeight(ui.dp(48));
+        site.setOnClickListener(v -> { try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/NovaXentret/SizeSwitch"))); } catch (Exception e) { say("No browser found. It's at github.com/NovaXentret/SizeSwitch."); } });
+        return ui.column(ui.with(who, ui.wide(0, 18)), ui.with(site, ui.wide(0, 0)));
     }
     private void showHosts() {
         Link l = engine.link; if (l == null) return;

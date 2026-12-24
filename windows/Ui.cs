@@ -140,10 +140,15 @@ namespace SizeSwitch
             heightTab.Click += (s, e) => Show(true); menuTab.Click += (s, e) => Show(false);
             heightTab.Fixed = menuTab.Fixed = 264; heightTab.Font = menuTab.Font = Theme.Bold;
             var tabs = new Segments(heightTab, menuTab) { Location = new Point(Theme.S(12), Theme.S(Backdrop.Header + 9)) };
-            note.AutoSize = false; note.Size = new System.Drawing.Size(Theme.S(530), Theme.S(Backdrop.Footer - 16)); note.Location = new Point(Theme.S(16), Theme.S(646 - Backdrop.Footer + 10));
+            note.AutoSize = false; note.Size = new System.Drawing.Size(Theme.S(530), Theme.S(38)); note.Location = new Point(Theme.S(16), Theme.S(646 - Backdrop.Footer + 9));
+            var credit = Theme.Lbl("Idea, design and testing by NovaXentret. Code written with Claude.", Theme.Dim, Theme.Small);
+            credit.Margin = new Padding(0); credit.Location = new Point(Theme.S(16), Theme.S(646 - 23));
+            var site = Theme.Lbl("View on GitHub", Color.FromArgb(190, 165, 255), Theme.Small); site.Cursor = Cursors.Hand;
+            site.Location = new Point(ClientSize.Width - Theme.S(16) - site.PreferredWidth, credit.Top);
+            site.Click += (s, e) => { try { Process.Start("https://github.com/NovaXentret/SizeSwitch"); } catch { } };
             heightPage = Column(26, Backdrop.Header + 72); menuPage = Column(26, Backdrop.Header + 70);
             BuildHeight(); BuildMenu();
-            Controls.AddRange(new Control[] { pill, units, status, now, nowOther, tabs, heightPage, menuPage, note });
+            Controls.AddRange(new Control[] { pill, units, status, now, nowOther, tabs, heightPage, menuPage, note, credit, site });
             Show(true);
             ResumeLayout(true);
             HandleCreated += (s, e) => Native.DarkTitleBar(this); presets.HandleCreated += (s, e) => Native.DarkScrollbars(presets);
@@ -425,8 +430,7 @@ namespace SizeSwitch
                 string problem = null;
                 if (cfg.ListFile) try { Exporter.WriteList(Path.ChangeExtension(d.FileName, ".txt"), n, cfg.MenuSizes, cfg.ResetButton); } catch (Exception ex) { problem = ex.Message; }
                 lastExport = d.FileName; showFile.Visible = true;
-                Say(note, "Saved. Next: 1) Open the avatar's project and double-click the file to import it.  2) Drag \"" + n + " Size Menu\" from Assets/SizeSwitch/" + n +
-                    " onto your avatar.  3) Upload.  4) In VRChat, use Options > OSC > Reset Config once if the buttons do nothing.");
+                Say(note, "Saved. Import it in Unity, drag \"" + (n.Length > 24 ? "the prefab" : n + " Size Menu") + "\" onto your avatar, then upload. If the buttons do nothing in VRChat, use Options > OSC > Reset Config.");
                 if (problem != null) Say(note, "The Unity package was saved, but the backup file wasn't: " + problem, true);
             }
         }

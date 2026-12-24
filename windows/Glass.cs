@@ -53,7 +53,7 @@ namespace SizeSwitch
     static class Backdrop
     {
         static Bitmap image;
-        public static int Header = 104, Footer = 72;
+        public static int Header = 104, Footer = 76;
 
         public static void Build(System.Drawing.Size size)
         {

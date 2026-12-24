@@ -39,5 +39,6 @@ The menu uses 0 bits of synced parameter memory.
 Exporting again with the same avatar name updates the old menu in place.
 Worlds that turn off avatar scaling will still block it.
 
+Idea, design direction and testing by NovaXentret. Code written with Claude, Anthropic's AI.
 Source code: https://github.com/NovaXentret/SizeSwitch
 Free for noncommercial use; see LICENSE.md and THIRD-PARTY.md.
