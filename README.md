@@ -1,15 +1,15 @@
-<img src="docs/icon.png" width="96" align="right" alt="SizeSwitch icon">
+<p align="center"><img src="docs/icon.png" width="112" alt="SizeSwitch icon"></p>
 
-# SizeSwitch
+<h1 align="center">SizeSwitch</h1>
 
-Set your exact avatar height in VRChat, in feet or meters, from your PC, your phone, or your avatar's own menu.
+<p align="center">Set your exact avatar height in VRChat, in feet or meters, from your PC, your phone, or your avatar's own menu.</p>
 
-**Idea, design direction and testing by [NovaXentret](https://github.com/NovaXentret). Code written with Claude, Anthropic's AI.**
+<p align="center"><b>Idea, design direction and testing by <a href="https://github.com/NovaXentret">NovaXentret</a>. Code written with Claude, Anthropic's AI.</b></p>
 
-<p>
-<img src="docs/windows-height.png" width="300" alt="The Windows app's height tab">
-<img src="docs/windows-menu.png" width="300" alt="The Windows app's avatar menu tab">
-<img src="docs/android.png" width="180" alt="The Android app">
+<p align="center">
+<img src="docs/windows-height.png" width="300" align="top" alt="The Windows app's height tab">
+<img src="docs/windows-menu.png" width="300" align="top" alt="The Windows app's avatar menu tab">
+<img src="docs/android.png" width="156" align="top" alt="The Android app">
 </p>
 
 ## What it does
