@@ -78,6 +78,8 @@ KEY=/path/to/key.jks KEYPASS=yourpassword ./build.sh
 
 Free for personal and other noncommercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You can use it, change it and share it, but you can't sell it or use its code in a paid project. If you share it, keep the [NOTICE](NOTICE) line with it.
 
+**Menus on avatars are fine, even paid ones.** You can put a menu exported with SizeSwitch on any avatar, including ones you sell or make on commission. The [NOTICE](NOTICE) file has the exact wording. Buyers can download SizeSwitch here for free to use the menu.
+
 The Windows app includes MeaMod.DNS, which is under the MIT License; see [THIRD-PARTY.md](THIRD-PARTY.md).
 
 SizeSwitch is a fan-made tool and isn't affiliated with or endorsed by VRChat or VRCFury.

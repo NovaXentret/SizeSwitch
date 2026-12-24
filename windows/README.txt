@@ -41,4 +41,5 @@ Worlds that turn off avatar scaling will still block it.
 
 Idea, design direction and testing by NovaXentret. Code written with Claude, Anthropic's AI.
 Source code: https://github.com/NovaXentret/SizeSwitch
+Exported menus can go on any avatar, including paid ones. See NOTICE.
 Free for noncommercial use; see LICENSE.md and THIRD-PARTY.md.
