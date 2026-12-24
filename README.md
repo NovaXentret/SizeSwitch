@@ -14,10 +14,10 @@ Set your exact avatar height in VRChat, in feet or meters, from your PC, your ph
 
 ## What it does
 
-- **Exact heights.** Type `6'1` or `1.85` and the other unit fills itself in.
+- **Any height you want.** Type it in feet or meters and the other unit fills itself in.
 - **Presets**, plus your own reset height for each avatar.
 - **Smooth resizing** over 0 to 10 seconds, or instant.
-- **Avatar menus.** The Windows app makes a VRCFury prefab with the sizes you pick, a reset button, a smooth resizing toggle and a speed dial. It uses 0 bits of synced parameters.
+- **Avatar menus.** The Windows app can export a size menu for your avatar as a VRCFury prefab, with the sizes you pick, a reset button, a smooth resizing toggle and a speed dial. It uses 0 bits of synced parameters.
 - **Stays in sync.** Change something in the avatar's menu and the app follows, and the other way around.
 
 <img src="docs/avatar-menu-icons.png" width="420" alt="Icons for reset, smooth resizing and resizing speed">
