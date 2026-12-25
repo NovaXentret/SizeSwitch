@@ -119,11 +119,12 @@ namespace SizeSwitch
         string lastExport;
         const string MenuHint = "Pick the sizes for one avatar, then create its menu. Needs VRCFury in the avatar's Unity project.";
 
+        static string MyVersion => Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
         public MainForm()
         {
             height = new HeightControl(link, cfg.Smooth, cfg.Seconds) { CustomDefault = CustomFor };
             SuspendLayout();
-            Text = "SizeSwitch"; BackColor = Color.FromArgb(14, 14, 40); ForeColor = Theme.Text; Font = Theme.Body;
+            Text = "SizeSwitch " + MyVersion; BackColor = Color.FromArgb(14, 14, 40); ForeColor = Theme.Text; Font = Theme.Body;
             AutoScaleMode = AutoScaleMode.None; // Everything is sized through Theme.S instead, so the drawn glass always lines up.
             DoubleBuffered = true;
             ClientSize = new System.Drawing.Size(Theme.S(560), Theme.S(682)); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
@@ -253,7 +254,7 @@ namespace SizeSwitch
             var updates = new ToolStripMenuItem("Check for updates") { Checked = cfg.Updates }; updates.Click += (s, e) => { cfg.Updates = updates.Checked = !cfg.Updates; Save(); if (cfg.Updates) CheckForUpdate(); else { getUpdate.Visible = false; site.Visible = true; } }; menu.Items.Add(updates);
             menu.Items.Add("Quit", null, (s, e) => { quitting = true; Close(); });
             menu.Opening += (s, e) => smooth.Checked = smoothSwitch.Checked;
-            tray.Text = "SizeSwitch"; tray.Icon = Icon; tray.ContextMenuStrip = menu; tray.Visible = true;
+            tray.Text = Text; tray.Icon = Icon; tray.ContextMenuStrip = menu; tray.Visible = true;
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Reveal(); };
             tray.BalloonTipClicked += (s, e) => { if (balloonIsUpdate) try { Process.Start(NewVersion.Page); } catch { } else Reveal(); balloonIsUpdate = false; };
         }
