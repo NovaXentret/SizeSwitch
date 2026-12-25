@@ -362,7 +362,7 @@ namespace SizeSwitch
             Controls.AddRange(new Control[] { h, body, ok, no });
             HandleCreated += (s, e) => Native.DarkTitleBar(this);
         }
-        public static bool Ask(IWin32Window owner, string title, string text, string yes) { using (var p = new Prompt(title, text, yes)) return p.ShowDialog(owner) == DialogResult.OK; }
+        public static bool Ask(IWin32Window owner, string title, string text, string yes, string no = "Cancel") { using (var p = new Prompt(title, text, yes, no)) return p.ShowDialog(owner) == DialogResult.OK; }
         /// <summary>True for yes, false for the other choice, null if the person closed the question.</summary>
         public static bool? Choose(IWin32Window owner, string title, string text, string yes, string other, string dontAsk, out bool dontAskAgain)
         {

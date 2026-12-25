@@ -34,6 +34,11 @@ Leave "World Size" in the project. It doesn't go on the avatar.
 Until about 4 seconds after a resize, others won't see you crouch or sit properly.
 To remove it, delete "SizeSwitch Smooth Sync" from the avatar and upload again.
 
+OPENING WITH STEAMVR
+If you have SteamVR, SizeSwitch asks once whether to open with it. It starts hidden by the clock and stays
+open after SteamVR closes. Change it with "Open with SteamVR" on the "Change my height" tab.
+It never starts with Windows.
+
 UPDATES
 SizeSwitch looks for a new version on GitHub when it starts and every 12 hours, and shows a button if there is one.
 To turn that off, right-click its icon by the clock and untick "Check for updates".

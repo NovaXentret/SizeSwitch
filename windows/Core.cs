@@ -127,6 +127,9 @@ namespace SizeSwitch
         public bool SyncAsked { get; set; }
         /// <summary>Ask GitHub now and then whether there is a newer version.</summary>
         public bool Updates { get; set; } = true;
+        /// <summary>SteamVR opens SizeSwitch when it starts.</summary>
+        public bool SteamVr { get; set; }
+        public bool SteamVrAsked { get; set; }
         /// <summary>The newer version the tray already announced.</summary>
         public string Announced { get; set; } = "";
 
@@ -171,6 +174,8 @@ namespace SizeSwitch
                 else if (k == "listfile") ListFile = v == "1";
                 else if (k == "metersfirst") MetersFirst = v == "1";
                 else if (k == "synctool") SyncTool = v == "1";
+                else if (k == "steamvr") SteamVr = v == "1";
+                else if (k == "steamvrasked") SteamVrAsked = v == "1";
                 else if (k == "updates") Updates = v == "1";
                 else if (k == "announced") Announced = v;
                 else if (k == "syncasked") SyncAsked = v == "1";
@@ -195,7 +200,7 @@ namespace SizeSwitch
         {
             try
             {
-                var l = new List<string> { "avatar=" + AvatarName, "smooth=" + (Smooth ? 1 : 0), "seconds=" + Seconds.ToString("R", Inv), "reset=" + (ResetButton ? 1 : 0), "oldport=" + (OldPort ? 1 : 0), "listfile=" + (ListFile ? 1 : 0), "metersfirst=" + (MetersFirst ? 1 : 0), "tray=" + (Tray ? 1 : 0), "trayexplained=" + (TrayExplained ? 1 : 0), "synctool=" + (SyncTool ? 1 : 0), "syncasked=" + (SyncAsked ? 1 : 0), "updates=" + (Updates ? 1 : 0), "announced=" + Announced };
+                var l = new List<string> { "avatar=" + AvatarName, "smooth=" + (Smooth ? 1 : 0), "seconds=" + Seconds.ToString("R", Inv), "reset=" + (ResetButton ? 1 : 0), "oldport=" + (OldPort ? 1 : 0), "listfile=" + (ListFile ? 1 : 0), "metersfirst=" + (MetersFirst ? 1 : 0), "tray=" + (Tray ? 1 : 0), "trayexplained=" + (TrayExplained ? 1 : 0), "synctool=" + (SyncTool ? 1 : 0), "syncasked=" + (SyncAsked ? 1 : 0), "steamvr=" + (SteamVr ? 1 : 0), "steamvrasked=" + (SteamVrAsked ? 1 : 0), "updates=" + (Updates ? 1 : 0), "announced=" + Announced };
                 foreach (var x in Presets) l.Add("preset=" + x.Meters.ToString("R", Inv) + "\t" + x.Name);
                 foreach (var x in MenuSizes) l.Add("menu=" + x.Meters.ToString("R", Inv) + "\t" + x.Name);
                 foreach (var x in AvatarDefaults) l.Add("default=" + x.Value.ToString("R", Inv) + "\t" + x.Key);

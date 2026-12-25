@@ -34,6 +34,8 @@ In VRChat, turn on **Action Menu > Options > OSC > Enabled**. Heights are eye he
 
 Closing the window keeps it running by the clock. Right-click its icon to quit.
 
+If you use SteamVR, SizeSwitch asks once whether it should open with it. It then starts hidden by the clock, and stays open after SteamVR closes. You can change this with **Open with SteamVR** on the **Change my height** tab. It never starts with Windows.
+
 ### Android (for standalone headsets)
 
 1. Download `SizeSwitch.apk` from the Releases page and install it. Needs Android 8 or newer.
@@ -102,6 +104,6 @@ Free for personal and other noncommercial use under the [PolyForm Noncommercial 
 
 **Menus on avatars are fine, even paid ones.** You can put a menu exported with SizeSwitch on any avatar, including ones you sell or make on commission. The [NOTICE](NOTICE) file has the exact wording. Buyers can download SizeSwitch here for free to use the menu.
 
-The Windows app includes MeaMod.DNS, which is under the MIT License; see [THIRD-PARTY.md](THIRD-PARTY.md).
+The Windows app includes MeaMod.DNS (MIT License) and Valve's OpenVR library (BSD 3-Clause License); see [THIRD-PARTY.md](THIRD-PARTY.md).
 
 SizeSwitch is a fan-made tool and isn't affiliated with or endorsed by VRChat or VRCFury.

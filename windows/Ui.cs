@@ -12,7 +12,7 @@ namespace SizeSwitch
     static class Program
     {
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
             AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
             {
@@ -23,17 +23,18 @@ namespace SizeSwitch
             // Only one copy runs. Opening it again brings back the one that's already there, which may be hidden by the clock.
             using (var show = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "SizeSwitch.Show", out var first))
             {
-                if (!first) { show.Set(); return; }
-                Run(show);
+                var bySteamVr = Array.IndexOf(args, SteamVr.Argument) >= 0;
+                if (!first) { if (!bySteamVr) show.Set(); return; }
+                Run(show, bySteamVr);
             }
         }
 
-        static void Run(System.Threading.EventWaitHandle show)
+        static void Run(System.Threading.EventWaitHandle show, bool hidden)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) Theme.Dpi = Math.Max(1, g.DpiX / 96f);
-            var form = new MainForm();
+            var form = new MainForm { StartHidden = hidden };
             new System.Threading.Thread(() => { try { while (show.WaitOne()) form.ShowFromAnywhere(); } catch { } }) { IsBackground = true }.Start();
             Application.Run(form);
         }
@@ -161,16 +162,7 @@ namespace SizeSwitch
             height.MenuPressed += what => Ui(() => Say(note, "Avatar menu: " + what));
             unit(cfg.MetersFirst);
             // The window comes first. Anything slow (network, port) starts once it's on screen, away from the UI thread.
-            Shown += (s, e) =>
-            {
-                tick.Start();
-                new System.Threading.Thread(() =>
-                {
-                    try { link.Start(); } catch (Exception ex) { Ui(() => Say(note, "Couldn't open a network port: " + ex.Message, true)); }
-                }) { IsBackground = true }.Start();
-                if (cfg.OldPort) TryOldPort(true);
-                CheckForUpdate();
-            };
+            Shown += (s, e) => { Begin(); AskAboutSteamVr(); };
             daily.Tick += (s, e) => CheckForUpdate(); daily.Start();
             FormClosing += (s, e) =>
             {
@@ -183,6 +175,51 @@ namespace SizeSwitch
             };
             FormClosing += (s, e) => { if (e.Cancel) return; tray.Visible = false; Hide(); Save(); tick.Stop(); height.Stop(); link.Dispose(); };
         }
+
+        /// <summary>Start as just the icon by the clock. Used when SteamVR opens it.</summary>
+        public bool StartHidden; bool begun;
+        protected override void SetVisibleCore(bool value)
+        {
+            if (value && StartHidden) { StartHidden = false; if (!IsHandleCreated) CreateHandle(); Begin(); value = false; }
+            base.SetVisibleCore(value);
+        }
+        void Begin()
+        {
+            if (begun) return; begun = true;
+            tick.Start();
+            new System.Threading.Thread(() =>
+            {
+                try { link.Start(); } catch (Exception ex) { Ui(() => Say(note, "Couldn't open a network port: " + ex.Message, true)); }
+            }) { IsBackground = true }.Start();
+            if (cfg.OldPort) TryOldPort(true);
+            CheckForUpdate();
+            // A new version is often unzipped somewhere else, so SteamVR needs to hear where this one is.
+            if (cfg.SteamVr) SteamVr.PointHere(Application.ExecutablePath);
+        }
+
+        Switch steamSwitch;
+        void AskAboutSteamVr()
+        {
+            if (cfg.SteamVrAsked || !SteamVr.Installed) return;
+            cfg.SteamVrAsked = true; Save();
+            if (cfg.SteamVr) return;
+            if (Prompt.Ask(this, "Open with SteamVR?", "SizeSwitch can open by itself whenever SteamVR starts, hidden by the clock, so your avatar's menu is ready to go. It won't start with Windows.\n\nYou can change this later on the Change my height tab.", "Open with SteamVR", "No thanks")) steamSwitch.Checked = true;
+        }
+        /// <summary>Talks to SteamVR, so it runs away from the UI thread.</summary>
+        void SetSteamVr(bool on)
+        {
+            var problem = SteamVr.Set(on, Application.ExecutablePath);
+            Ui(() =>
+            {
+                if (problem != null)
+                {
+                    settingSteam = true; steamSwitch.Checked = cfg.SteamVr = false; settingSteam = false; Save(); Say(note, "Couldn't set that up (" + problem + "). Open SteamVR, then turn this on again.", true);
+                }
+                else Say(note, on ? "SizeSwitch will open with SteamVR, hidden by the clock. SteamVR lists it under Settings > Startup / Shutdown too." : "SizeSwitch won't open with SteamVR anymore.");
+                steamSwitch.Enabled = true;
+            });
+        }
+        bool settingSteam;
 
         readonly FlatButton getUpdate = Theme.Btn("", true); GlassLabel site; bool balloonIsUpdate;
         readonly Timer daily = new Timer { Interval = 12 * 3600 * 1000 };
@@ -317,13 +354,20 @@ namespace SizeSwitch
             var stay = Theme.Check("Keep running when closed", cfg.Tray); stay.CheckedChanged += (s, e) => { cfg.Tray = stay.Checked; Save(); Say(note, stay.Checked ? "Closing the window keeps SizeSwitch running by the clock, so your avatar's menu still works." : "Closing the window now quits SizeSwitch."); };
             old.CheckedChanged += (s, e) => { cfg.OldPort = old.Checked; Save(); TryOldPort(old.Checked); };
 
+            steamSwitch = Theme.Check("Open with SteamVR", cfg.SteamVr); steamSwitch.Margin = new Padding(0, 6, 24, 0); steamSwitch.Visible = SteamVr.Installed;
+            steamSwitch.CheckedChanged += (s, e) =>
+            {
+                if (settingSteam) return;
+                var on = cfg.SteamVr = steamSwitch.Checked; cfg.SteamVrAsked = true; Save(); steamSwitch.Enabled = false; Say(note, on ? "Asking SteamVR..." : "Telling SteamVR...");
+                new System.Threading.Thread(() => SetSteamVr(on)) { IsBackground = true }.Start();
+            };
             var hint = Theme.Lbl("Right-click to remove", Theme.Dim, Theme.Small);
             stay.Margin = new Padding(0, 6, 24, 0); old.Margin = new Padding(0, 6, 0, 0); smooth.Margin = new Padding(0, 4, 10, 4);
             heightPage.Controls.AddRange(new Control[] {
                 Theme.Lbl("Height", null, Theme.Bold), Theme.Row(boxes, set),
                 Theme.Row(addP, makeDefault, reset), defaultRow,
                 Theme.Row(smooth, less, Theme.Field(secs, 60), more, Theme.Lbl("seconds", Theme.Dim)),
-                Gap(4), Theme.Row(Theme.Lbl("Presets", null, Theme.Bold), hint), presets, Theme.Row(stay, old) });
+                Gap(4), Theme.Row(Theme.Lbl("Presets", null, Theme.Bold), hint), presets, Theme.Row(stay, old), steamSwitch });
             presets.Scroll += (s, e) => presets.Invalidate(true); presets.MouseWheel += (s, e) => presets.Invalidate(true);
             ShowPresets();
         }

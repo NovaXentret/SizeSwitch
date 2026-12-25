@@ -26,6 +26,7 @@
     <EmbeddedResource Include="icons/Reset size.png" LogicalName="Reset size.png" />
     <EmbeddedResource Include="icons/Smooth resizing.png" LogicalName="Smooth resizing.png" />
     <EmbeddedResource Include="icons/Resizing speed.png" LogicalName="Resizing speed.png" />
+    <EmbeddedResource Include="openvr_api.dll" LogicalName="openvr_api.dll" />
     <EmbeddedResource Include="icon.ico" LogicalName="icon.ico" />
   </ItemGroup>
 </Project>
