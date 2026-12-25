@@ -133,6 +133,8 @@ final class Link {
             } catch (Exception e) { if (stopped) return; }
         }
     }
+    /** This VRChat runs on the same device as the app. */
+    boolean isHere(Host h) { InetAddress me = self; return h.ip.startsWith("127.") || me != null && me.getHostAddress().equals(h.ip); }
     private boolean sameMachine(InetAddress from, String ip) {
         if (from.getHostAddress().equals(ip)) return true;
         InetAddress me = self; // On the headset itself, its own address and 127.0.0.1 are the same place.

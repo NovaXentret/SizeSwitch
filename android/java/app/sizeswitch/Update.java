@@ -128,7 +128,8 @@ final class Update {
             }
             int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT); u.tell("Android is asking if it's OK to update.");
+                Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT); u.busy = false; // Some headsets never report back if the question is closed.
+                u.tell("Say yes when you're asked to update. If nothing pops up, tap Update now again.");
                 try { c.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { u.failed("Android couldn't open the installer. You can download the update from GitHub instead."); }
             } else if (st == PackageInstaller.STATUS_FAILURE_ABORTED) u.failed("Update canceled.");
             else if (st != PackageInstaller.STATUS_SUCCESS) u.failed("Android couldn't install the update. You can download it from GitHub instead.");

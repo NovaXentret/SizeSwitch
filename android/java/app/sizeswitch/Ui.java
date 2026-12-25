@@ -12,6 +12,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -35,7 +36,9 @@ final class Ui {
     TextView text(String s, float sp, int color, boolean bold) { TextView t = new TextView(c); t.setText(s); t.setTextSize(sp); t.setTextColor(color); if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); return t; }
     TextView title(String s) { TextView t = text(s, 16, TEXT, true); if (android.os.Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true); return t; }
 
-    Button button(String s, boolean primary) { Button b = new Button(c); b.setAllCaps(false); b.setText(s); b.setTextSize(15); b.setStateListAnimator(null); b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48)); b.setMinWidth(0); b.setMinimumWidth(0); b.setPadding(dp(8), 0, dp(8), 0); b.setMaxLines(2); paint(b, primary); return b; }
+    Button button(String s, boolean primary) { Button b = new Button(c); b.setAllCaps(false); b.setText(s); b.setTextSize(15); b.setStateListAnimator(null); b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48)); b.setMinWidth(0); b.setMinimumWidth(0); b.setPadding(dp(8), 0, dp(8), 0); b.setMaxLines(2); paint(b, primary);
+        // Lights up when a controller or mouse points at it.
+        StateListDrawable s2 = new StateListDrawable(); s2.addState(new int[]{android.R.attr.state_hovered}, box(0x2EFFFFFF, 0x80FFFFFF, 12)); b.setForeground(s2); return b; }
     void paint(Button b, boolean primary) {
         GradientDrawable g;
         if (primary) { g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{ACCENT, ACCENT2}); g.setCornerRadius(dp(12)); } else g = box(0x1FFFFFFF, 0x2EFFFFFF, 12);

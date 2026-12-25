@@ -2,7 +2,7 @@
 
 <h1 align="center">SizeSwitch</h1>
 
-<p align="center">Set your exact avatar height in VRChat, in feet or meters, from your PC, your phone, or your avatar's own menu.</p>
+<p align="center">Set your exact avatar height in VRChat, in feet or meters, from your PC, your phone, your Quest, or your avatar's own menu.</p>
 
 <p align="center"><b>Idea, design direction and testing by <a href="https://github.com/NovaXentret">NovaXentret</a>. Code written with Claude, Anthropic's AI.</b></p>
 
@@ -36,12 +36,15 @@ Closing the window keeps it running by the clock. Right-click its icon to quit.
 
 If you use SteamVR, SizeSwitch asks once whether it should open with it. It then starts hidden by the clock, and stays open after SteamVR closes. You can change this with **Open with SteamVR** on the **Change my height** tab. It never starts with Windows.
 
-### Android (for standalone headsets)
+### Quest and Android
 
-1. Download `SizeSwitch.apk` from the Releases page and install it. Needs Android 8 or newer.
-2. Put the phone on the same Wi-Fi as the headset and open the app.
+There's one `SizeSwitch.apk` for both, on the Releases page. It notices when it's running on a headset and adjusts itself.
 
-It can also control VRChat on a PC. A PC doesn't share your current height with other devices, though, so it may stay blank until your height or avatar changes.
+**On the Quest itself:** install the APK on the headset, for example by opening it from the headset's browser downloads or with SideQuest. It shows up in the app library under **Unknown Sources**, and finds the VRChat on that same headset by itself.
+
+**On a phone:** install the APK (Android 8 or newer), put the phone on the same Wi-Fi as the headset, and open the app.
+
+The phone can also control VRChat on a PC. A PC doesn't share your current height with other devices, though, so it may stay blank until your height or avatar changes.
 
 ### Updates
 

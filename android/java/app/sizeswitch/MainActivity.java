@@ -28,22 +28,33 @@ public class MainActivity extends Activity {
     private TextView big, small, status, statusHelp, resets, seconds, note; private View dot; private Button ft, m, clear;
     private EditText feet, inches, meters; private Switch smooth, keep; private SeekBar speed; private LinearLayout presets, hosts, news; private TextView newsText, newsNote; private Button get;
     private Double typed; private boolean typedMeters, filling, showing; private String hostsShown = "", noteShown = "";
+    private LinearLayout page; private View[] left, right;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         engine = Engine.get(this); ui = new Ui(this);
         getWindow().setBackgroundDrawable(new Ui.Mesh()); getWindow().setStatusBarColor(Color.TRANSPARENT); getWindow().setNavigationBarColor(0xFF14102A);
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setClipToPadding(false);
-        LinearLayout page = ui.column(header(), newsCard(), heightCard(), smoothCard(), presetCard(), connectionCard(), credits()); page.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(20));
+        left = new View[]{header(), newsCard(), heightCard(), smoothCard()}; right = new View[]{presetCard(), connectionCard(), credits()};
+        page = ui.column(); page.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(20));
         page.setFocusableInTouchMode(true); // So the keyboard doesn't open by itself.
         LinearLayout mid = ui.row(page); mid.setGravity(Gravity.CENTER_HORIZONTAL);
-        // On a tablet or in a headset the page stays a comfortable width.
-        page.setLayoutParams(new LinearLayout.LayoutParams(Math.min(getResources().getDisplayMetrics().widthPixels, ui.dp(560)), -2));
+        arrange(getResources().getConfiguration().screenWidthDp);
         scroll.addView(mid);
         note = ui.text("", 14, Ui.TEXT, false); note.setPadding(ui.dp(20), ui.dp(12), ui.dp(20), ui.dp(12)); note.setBackgroundColor(0xE014102A); note.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE); note.setMinHeight(ui.dp(44)); note.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout all = ui.column(ui.with(scroll, new LinearLayout.LayoutParams(-1, 0, 1)), ui.with(note, new LinearLayout.LayoutParams(-1, -2)));
         all.setFitsSystemWindows(true); setContentView(all);
         showPresets(); say("Heights are eye heights, the same number VRChat's own menu shows.");
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); arrange(c.screenWidthDp); }
+    /** One column on a phone, two side by side when there's room, such as in a headset. */
+    private void arrange(int width) {
+        boolean two = width >= 760;
+        for (View[] side : new View[][]{left, right}) for (View v : side) if (v.getParent() != null) ((LinearLayout) v.getParent()).removeView(v);
+        page.removeAllViews(); page.setOrientation(two ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL); page.setGravity(Gravity.TOP);
+        if (two) { page.addView(ui.with(ui.column(left), ui.share(0))); page.addView(ui.with(ui.column(right), ui.share(16))); }
+        else for (View[] side : new View[][]{left, right}) for (View v : side) page.addView(v);
+        page.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(Math.min(width, two ? 1120 : 560)), -2));
     }
     @Override protected void onStart() {
         super.onStart(); showing = true;
@@ -55,7 +66,7 @@ public class MainActivity extends Activity {
     @Override protected void onStop() { showing = false; engine.show(null); engine.hold(true, false); super.onStop(); }
 
     private void startKeeping() {
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !engine.prefs.getBoolean("asked", false)) {
+        if (!engine.headset && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !engine.prefs.getBoolean("asked", false)) {
             engine.prefs.edit().putBoolean("asked", true).apply(); requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
         try { KeepService.set(this, true); } catch (Exception e) { say("Android didn't allow it to run in the background. It still works while this is open."); }
@@ -163,9 +174,9 @@ public class MainActivity extends Activity {
         List<Link.Host> found = l.found(); Link.Host t = l.target(); StringBuilder key = new StringBuilder(); for (Link.Host h : found) key.append(h.id()).append(h == t).append(h.answers).append(',');
         if (key.toString().equals(hostsShown) && hosts.getChildCount() > 0) return;
         hostsShown = key.toString(); hosts.removeAllViews();
-        if (found.isEmpty()) hosts.addView(ui.with(ui.text("Looking for VRChat on this Wi-Fi. The phone and the headset or PC need to be on the same network, with OSC turned on in VRChat.", 14, Ui.DIM, false), ui.wide(0, 6)));
+        if (found.isEmpty()) hosts.addView(ui.with(ui.text(engine.headset ? "Looking for VRChat on this headset. Start VRChat and turn on Action Menu > Options > OSC." : "Looking for VRChat on this Wi-Fi. The phone and the headset or PC need to be on the same network, with OSC turned on in VRChat.", 14, Ui.DIM, false), ui.wide(0, 6)));
         for (Link.Host h : found) {
-            boolean on = h == t; Button b = ui.button((on ? "\u2713  " : "") + (h.answers ? "Headset at " : "VRChat at ") + h.ip + (h.manual ? "  (added by you)" : ""), on); b.setContentDescription("VRChat at " + h.ip + (on ? ", selected" : ""));
+            boolean on = h == t; Button b = ui.button((on ? "\u2713  " : "") + (engine.headset && l.isHere(h) ? "This headset" : (h.answers ? "Headset at " : "VRChat at ") + h.ip) + (h.manual ? "  (added by you)" : ""), on); b.setContentDescription("VRChat at " + h.ip + (on ? ", selected" : ""));
             b.setOnClickListener(v -> { engine.use(h, true); refresh(); });
             if (h.manual) b.setOnLongClickListener(v -> { ask("Remove " + h.ip + "?", "You can add it again any time.", "Remove", () -> { engine.forget(h); refresh(); }); return true; });
             hosts.addView(ui.with(b, ui.wide(0, 8)));

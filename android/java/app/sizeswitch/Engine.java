@@ -17,6 +17,8 @@ final class Engine {
     static synchronized Engine get(Context c) { if (instance == null) instance = new Engine(c.getApplicationContext()); return instance; }
 
     final SharedPreferences prefs;
+    /** Running on the headset itself rather than on a phone next to it. */
+    final boolean headset;
     final List<Size> presets = new ArrayList<>();
     private final Context app; private final Handler main = new Handler(Looper.getMainLooper());
     Control control; Link link; final Update update;
@@ -26,7 +28,7 @@ final class Engine {
     private boolean screenOpen, keep;
 
     private Engine(Context c) {
-        app = c; prefs = c.getSharedPreferences("sizeswitch", 0); update = new Update(c, prefs, this::changed);
+        app = c; prefs = c.getSharedPreferences("sizeswitch", 0); headset = isHeadset(c); update = new Update(c, prefs, this::changed);
         String saved = prefs.getString("presets", null);
         if (saved == null) for (int ft : new int[]{1, 3, 5, 6, 8, 10, 15, 20}) presets.add(new Size(ft + " ft", ft * Units.M_PER_FT));
         else for (String l : saved.split("\n")) { int t = l.indexOf('\t'); if (t > 0) try { double m = Double.parseDouble(l.substring(0, t)); if (Units.inRange(m)) presets.add(new Size(l.substring(t + 1), m)); } catch (NumberFormatException e) { } }
@@ -72,9 +74,19 @@ final class Engine {
         main.postDelayed(() -> { synchronized (main) { queued = false; } pick(); remember(); Runnable s = screen; if (s != null) s.run(); }, 33);
     }
 
+    private static boolean isHeadset(Context c) {
+        String maker = android.os.Build.MANUFACTURER.toLowerCase(Locale.ROOT);
+        return maker.contains("oculus") || maker.contains("meta") || maker.contains("pico")
+                || (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_VR_HEADSET;
+    }
     /** Uses the VRChat picked last time, or the only one there is. */
     private void pick() {
         Link l = link; if (l == null) return;
+        if (headset && !prefs.getBoolean("elsewhere", false)) {
+            // On a headset it's the VRChat right here, and never someone else's on the same Wi-Fi unless it was picked by hand.
+            Link.Host here = null; for (Link.Host h : l.found()) if (l.isHere(h)) here = h;
+            if (l.target() != here) use(here, false); return;
+        }
         Link.Host t = l.target(); List<Link.Host> found = l.found(); String last = prefs.getString("ip", null);
         if (t != null && found.contains(t)) return;
         for (Link.Host h : found) if (h.ip.equals(last)) { use(h, false); return; }
@@ -84,6 +96,7 @@ final class Engine {
     void use(Link.Host h, boolean chosen) {
         Link l = link; if (l == null || l.target() == h) return;
         control.forgetAvatar(); l.choose(h);
+        if (chosen && headset) prefs.edit().putBoolean("elsewhere", h != null && !l.isHere(h)).apply();
         if (h != null && (chosen || prefs.getString("ip", null) == null)) prefs.edit().putString("ip", h.ip).apply();
     }
     void addManual(String ip) {
@@ -91,7 +104,7 @@ final class Engine {
         Link.Host h = l.addManual(ip); prefs.edit().putString("manual", ip).apply(); use(h, true);
     }
     void forget(Link.Host h) {
-        SharedPreferences.Editor e = prefs.edit(); if (h.ip.equals(prefs.getString("manual", null))) e.remove("manual"); if (h.ip.equals(prefs.getString("ip", null))) e.remove("ip"); e.apply();
+        SharedPreferences.Editor e = prefs.edit(); if (link != null && link.target() == h) e.remove("elsewhere"); if (h.ip.equals(prefs.getString("manual", null))) e.remove("manual"); if (h.ip.equals(prefs.getString("ip", null))) e.remove("ip"); e.apply();
         Link l = link; if (l != null) l.forget(h);
     }
 
