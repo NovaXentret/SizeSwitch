@@ -49,6 +49,7 @@ final class Control implements Link.Listener {
     boolean reset() { Double d = resetsTo(); if (d == null) return false; set(d); return true; }
     void set(double m) {
         synchronized (this) {
+            if (allowed && inLiveRange(current) && inLiveRange(m)) liveUntil = now() + (long) (((isSmooth() ? seconds() : 0) + CATCH_UP_SECONDS) * 1000);
             if (isSmooth() && seconds() > 0 && current != null && current > 0 && Math.abs(current - m) > 0.0005) { from = current; to = m; started = System.nanoTime(); moving = true; return; }
             // If we resize before VRChat ever told us the height, its original size can't be known until the avatar changes.
             if (current == null && firstSeen == null) unsure = true;
@@ -57,8 +58,29 @@ final class Control implements Link.Listener {
         changed.run();
     }
 
+    // The smooth sync tool on the avatar shows other people this size until VRChat's own size reaches them.
+    private static final double OCTAVES = 4, CATCH_UP_SECONDS = 4; // OCTAVES must match SizeSwitchSync.cs in the Windows app.
+    private long liveUntil, nextLive, nextRepeat; private double lastLive = Double.NaN; private boolean resizing;
+    private double liveOf(double m) { return Math.log(m / learned) / Math.log(2) / OCTAVES; }
+    private boolean inLiveRange(Double m) { return learned != null && m != null && m > 0 && Math.abs(liveOf(m)) <= 1; }
+    private void sendLive() {
+        double v; boolean on, repeat; long t = now();
+        synchronized (this) {
+            on = liveUntil > t && learned != null;
+            if (on == resizing && t < nextLive) return;
+            nextLive = t + 50;
+            repeat = t > nextRepeat || on != resizing; if (repeat) nextRepeat = t + 2000;
+            v = learned != null && current != null && current > 0 ? Math.max(-1, Math.min(1, liveOf(current))) : Double.NaN;
+            if (Math.abs(v - lastLive) < 1e-5 && !repeat) return;
+            lastLive = v; resizing = on;
+        }
+        Link l = link; if (l == null) return;
+        if (!Double.isNaN(v)) l.setParameter(PRE + "Live", v);
+        if (repeat) l.setParameter(PRE + "Resizing", on);
+    }
+
     void tick() {
-        smooth.tick(); speed.tick();
+        smooth.tick(); speed.tick(); sendLive();
         double h; Double j;
         synchronized (this) { j = jump; jump = null; }
         if (j != null) { Link l = link; if (l != null) l.setHeight(j); }
@@ -80,7 +102,7 @@ final class Control implements Link.Listener {
 
     private void avatar(String id) {
         smooth.push(500); speed.push(500);
-        synchronized (this) { avatarId = id; otherId = null; moving = unsure = false; current = firstSeen = scale = learned = null; lastChange = now(); }
+        synchronized (this) { liveUntil = 0; avatarId = id; otherId = null; moving = unsure = false; current = firstSeen = scale = learned = null; lastChange = now(); }
         changed.run();
     }
 
@@ -113,7 +135,7 @@ final class Control implements Link.Listener {
         }
     }
     /** A different VRChat was picked, or its connection changed. */
-    void forgetAvatar() { synchronized (this) { avatarId = otherId = null; moving = unsure = false; current = firstSeen = scale = learned = null; } allowed = true; smooth.push(300); speed.push(300); }
+    void forgetAvatar() { synchronized (this) { liveUntil = 0; avatarId = otherId = null; moving = unsure = false; current = firstSeen = scale = learned = null; } allowed = true; smooth.push(300); speed.push(300); }
     @Override public void changed() { changed.run(); }
     @Override public void menuReadStarted() { smooth.nudge(); speed.nudge(); }
 }

@@ -22,6 +22,18 @@ ADDING A SIZE MENU TO AN AVATAR (needs VRCFury)
    To rename or move the menu, change Prefix under Menu on the prefab in your scene.
 5. If the buttons do nothing in VRChat, use Action Menu > Options > OSC > Reset Config once.
 
+SMOOTH RESIZING FOR OTHER PLAYERS
+On its own, smooth resizing only looks smooth to you. Others see you sink or float until your size
+catches up. To fix that, add the smooth sync tool to your avatar (needs VRCFury, uses 9 synced bits):
+1. Turn on "Smooth for other players too" before creating the package. If you already have a menu,
+   click "Save only that tool" instead.
+2. Import the package and wait for Unity to finish loading.
+3. Click your avatar in the Hierarchy, then choose Tools > SizeSwitch > Add smooth sync to avatar.
+   Do this once for each avatar, including the Quest version, then upload.
+Leave "World Size" in the project. It doesn't go on the avatar.
+Until about 4 seconds after a resize, others won't see you crouch or sit properly.
+To remove it, delete "SizeSwitch Smooth Sync" from the avatar and upload again.
+
 FIXING A MENU
 Select a size and click Edit (or double-click it), fix it, then create the package again.
 "Open..." loads a saved menu back into the list. It takes a Unity package made by SizeSwitch,
@@ -35,7 +47,7 @@ Keep SizeSwitch.exe running while you play. The menu buttons tell it which size 
 The Smooth resizing toggle on the avatar and the switch in the app always match. Change either one.
 The Resizing speed dial runs from 0 to 10 seconds and matches the app too. VRChat shows it as a
 percentage: 20% is 2 seconds, and 0% is instant.
-The menu uses 0 bits of synced parameter memory.
+The menu uses 0 bits of synced parameter memory. The optional smooth sync tool uses 9.
 Exporting again with the same avatar name updates the old menu in place.
 Worlds that turn off avatar scaling will still block it.
 

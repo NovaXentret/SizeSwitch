@@ -59,7 +59,7 @@ final class Engine {
     private void stop() {
         Link l = link; link = null; control.link = null; control.stop();
         // Says goodbye on the network, which isn't allowed on the main thread.
-        if (l != null) new Thread(l::stop).start();
+        if (l != null) new Thread(() -> { l.setParameter("SizeSwitch/Resizing", false); l.stop(); }).start();
         if (multicast != null) { multicast.release(); multicast = null; }
         Control old = control;
         control = new Control(old.isSmooth(), old.seconds()); control.defaults = old.defaults; control.changed = this::changed;

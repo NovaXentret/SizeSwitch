@@ -421,7 +421,7 @@ namespace SizeSwitch
         void Changed(string id)
         {
             smooth.Push(0.5); speed.Push(0.5);
-            lock (gate) { avatarId = id; otherId = null; glide = null; current = firstSeen = scale = learned = null; lastChange = DateTime.UtcNow; }
+            lock (gate) { liveUntil = DateTime.MinValue; avatarId = id; otherId = null; glide = null; current = firstSeen = scale = learned = null; lastChange = DateTime.UtcNow; }
         }
         void SawId(string id)
         {
@@ -469,14 +469,38 @@ namespace SizeSwitch
         {
             lock (gate)
             {
+                if (Allowed && InLiveRange(current) && InLiveRange(meters)) liveUntil = DateTime.UtcNow.AddSeconds((Smooth ? Seconds : 0) + CatchUpSeconds);
                 if (Smooth && Seconds > 0 && current > 0 && Math.Abs(current.Value - meters) > 0.0005) { glide = new Glide(current.Value, meters, Seconds); started = DateTime.UtcNow; return; }
                 glide = null; current = meters; lastChange = DateTime.UtcNow;
             }
             link.SetHeight(meters);
         }
+        // The smooth sync tool on the avatar shows other people this size until VRChat's own size reaches them.
+        const double Octaves = 4, CatchUpSeconds = 4; // Octaves must match unity/SizeSwitchSync.cs.
+        DateTime liveUntil, nextLive, nextRepeat; double lastLive = double.NaN; bool resizing;
+        double LiveOf(double meters) => Math.Log(meters / learned.Value, 2) / Octaves;
+        bool InLiveRange(double? meters) => learned != null && meters > 0 && Math.Abs(LiveOf(meters.Value)) <= 1;
+        void SendLive()
+        {
+            double v; bool on, repeat; var now = DateTime.UtcNow;
+            lock (gate)
+            {
+                on = liveUntil > now && learned != null;
+                if (on == resizing && now < nextLive) return;
+                nextLive = now.AddMilliseconds(50);
+                repeat = now > nextRepeat || on != resizing; if (repeat) nextRepeat = now.AddSeconds(2);
+                v = learned != null && current > 0 ? Math.Max(-1, Math.Min(1, LiveOf(current.Value))) : double.NaN;
+                if (Math.Abs(v - lastLive) < 1e-5 && !repeat) return;
+                lastLive = v; resizing = on;
+            }
+            if (!double.IsNaN(v)) link.SetParameter("SizeSwitch/Live", (float)v);
+            if (repeat) link.SetParameter("SizeSwitch/Resizing", on);
+        }
+        public void Stop() { link.SetParameter("SizeSwitch/Resizing", false); }
+
         public void Tick()
         {
-            smooth.Tick(); speed.Tick();
+            smooth.Tick(); speed.Tick(); SendLive();
             double h;
             lock (gate)
             {

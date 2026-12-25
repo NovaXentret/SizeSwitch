@@ -121,6 +121,10 @@ namespace SizeSwitch
         public bool Tray { get; set; } = true;
         public bool TrayExplained { get; set; }
         public bool OldPort { get; set; }
+        /// <summary>Put the Unity tool that makes resizing smooth for other players in exported packages.</summary>
+        public bool SyncTool { get; set; }
+        /// <summary>Don't offer that tool again when exporting without it.</summary>
+        public bool SyncAsked { get; set; }
 
         static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SizeSwitch");
         static string FilePath => Path.Combine(Folder, "settings.txt");
@@ -162,6 +166,8 @@ namespace SizeSwitch
                 else if (k == "reset") ResetButton = v == "1";
                 else if (k == "listfile") ListFile = v == "1";
                 else if (k == "metersfirst") MetersFirst = v == "1";
+                else if (k == "synctool") SyncTool = v == "1";
+                else if (k == "syncasked") SyncAsked = v == "1";
                 else if (k == "tray") Tray = v == "1";
                 else if (k == "trayexplained") TrayExplained = v == "1";
                 else if (k == "oldport") OldPort = v == "1";
@@ -183,7 +189,7 @@ namespace SizeSwitch
         {
             try
             {
-                var l = new List<string> { "avatar=" + AvatarName, "smooth=" + (Smooth ? 1 : 0), "seconds=" + Seconds.ToString("R", Inv), "reset=" + (ResetButton ? 1 : 0), "oldport=" + (OldPort ? 1 : 0), "listfile=" + (ListFile ? 1 : 0), "metersfirst=" + (MetersFirst ? 1 : 0), "tray=" + (Tray ? 1 : 0), "trayexplained=" + (TrayExplained ? 1 : 0) };
+                var l = new List<string> { "avatar=" + AvatarName, "smooth=" + (Smooth ? 1 : 0), "seconds=" + Seconds.ToString("R", Inv), "reset=" + (ResetButton ? 1 : 0), "oldport=" + (OldPort ? 1 : 0), "listfile=" + (ListFile ? 1 : 0), "metersfirst=" + (MetersFirst ? 1 : 0), "tray=" + (Tray ? 1 : 0), "trayexplained=" + (TrayExplained ? 1 : 0), "synctool=" + (SyncTool ? 1 : 0), "syncasked=" + (SyncAsked ? 1 : 0) };
                 foreach (var x in Presets) l.Add("preset=" + x.Meters.ToString("R", Inv) + "\t" + x.Name);
                 foreach (var x in MenuSizes) l.Add("menu=" + x.Meters.ToString("R", Inv) + "\t" + x.Name);
                 foreach (var x in AvatarDefaults) l.Add("default=" + x.Value.ToString("R", Inv) + "\t" + x.Key);

@@ -112,7 +112,7 @@ namespace SizeSwitch
         string shown;
         readonly Flow presets = new Flow { WrapContents = true };
         readonly SizeList list = new SizeList();
-        Flow heightPage, menuPage; FlatButton heightTab, menuTab, showFile;
+        Switch syncSwitch; Flow heightPage, menuPage; FlatButton heightTab, menuTab, showFile;
         string lastExport;
         const string MenuHint = "Pick the sizes for one avatar, then create its menu. Needs VRCFury in the avatar's Unity project.";
 
@@ -123,7 +123,7 @@ namespace SizeSwitch
             Text = "SizeSwitch"; BackColor = Color.FromArgb(14, 14, 40); ForeColor = Theme.Text; Font = Theme.Body;
             AutoScaleMode = AutoScaleMode.None; // Everything is sized through Theme.S instead, so the drawn glass always lines up.
             DoubleBuffered = true;
-            ClientSize = new System.Drawing.Size(Theme.S(560), Theme.S(646)); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new System.Drawing.Size(Theme.S(560), Theme.S(682)); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
             try { using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.ico")) Icon = new Icon(r); } catch { }
             Backdrop.Build(ClientSize);
 
@@ -140,9 +140,9 @@ namespace SizeSwitch
             heightTab.Click += (s, e) => Show(true); menuTab.Click += (s, e) => Show(false);
             heightTab.Fixed = menuTab.Fixed = 264; heightTab.Font = menuTab.Font = Theme.Bold;
             var tabs = new Segments(heightTab, menuTab) { Location = new Point(Theme.S(12), Theme.S(Backdrop.Header + 9)) };
-            note.AutoSize = false; note.Size = new System.Drawing.Size(Theme.S(530), Theme.S(38)); note.Location = new Point(Theme.S(16), Theme.S(646 - Backdrop.Footer + 9));
+            note.AutoSize = false; note.Size = new System.Drawing.Size(Theme.S(530), Theme.S(38)); note.Location = new Point(Theme.S(16), Theme.S(682 - Backdrop.Footer + 9));
             var credit = Theme.Lbl("Idea, design and testing by NovaXentret. Code written with Claude.", Theme.Dim, Theme.Small);
-            credit.Margin = new Padding(0); credit.Location = new Point(Theme.S(16), Theme.S(646 - 23));
+            credit.Margin = new Padding(0); credit.Location = new Point(Theme.S(16), Theme.S(682 - 23));
             var site = Theme.Lbl("View on GitHub", Color.FromArgb(190, 165, 255), Theme.Small); site.Cursor = Cursors.Hand;
             site.Location = new Point(ClientSize.Width - Theme.S(16) - site.PreferredWidth, credit.Top);
             site.Click += (s, e) => { try { Process.Start("https://github.com/NovaXentret/SizeSwitch"); } catch { } };
@@ -176,7 +176,7 @@ namespace SizeSwitch
                 cfg.TrayExplained = true; Save();
                 tray.ShowBalloonTip(6000, "SizeSwitch is still running", "Your avatar's menu keeps working. Click this icon to open it again, or right-click to quit.", ToolTipIcon.None);
             };
-            FormClosing += (s, e) => { if (e.Cancel) return; tray.Visible = false; Hide(); Save(); tick.Stop(); link.Dispose(); };
+            FormClosing += (s, e) => { if (e.Cancel) return; tray.Visible = false; Hide(); Save(); tick.Stop(); height.Stop(); link.Dispose(); };
         }
 
         void BuildTray()
@@ -376,6 +376,9 @@ namespace SizeSwitch
             var listFile = Theme.Check("Save a backup file too", cfg.ListFile); reset.Margin = new Padding(0, 4, 24, 4);
             listFile.CheckedChanged += (s, e) => { cfg.ListFile = listFile.Checked; Save(); };
             reset.CheckedChanged += (s, e) => { cfg.ResetButton = reset.Checked; Save(); };
+            syncSwitch = Theme.Check("Smooth for other players too", cfg.SyncTool); syncSwitch.Margin = new Padding(0, 6, 24, 4);
+            syncSwitch.CheckedChanged += (s, e) => { cfg.SyncTool = syncSwitch.Checked; Save(); if (syncSwitch.Checked) Say(note, "The package will include a Unity tool. After importing, run Tools > SizeSwitch > Add smooth sync to avatar. It uses 9 synced bits."); };
+            var tool = Theme.Btn("Save only that tool"); tool.Tall = 28; tool.Font = Theme.Small; tool.Click += (s, e) => SaveTool();
             var export = Theme.Btn("Create Unity package", true); var open = Theme.Btn("Open..."); showFile = Theme.Btn("Show file"); showFile.Visible = false;
             export.Click += (s, e) => { if (editing != null) { Say(note, "Save or cancel the size you're editing first.", true); return; } Export(); };
             open.Click += (s, e) => { var c = OpenPackage(); if (c == null) return; stop(); name.Text = c.Avatar; reset.Checked = c.Reset; cfg.MenuSizes = c.Sizes; Save(); ShowSizes(0);
@@ -385,7 +388,7 @@ namespace SizeSwitch
             menuPage.Controls.AddRange(new Control[] {
                 Theme.Field(name, 508, null, "Avatar name"),
                 Theme.Row(boxes, Low(Theme.Field(label, 180, null, "Button name (optional)")), Low(add)),
-                header, new Frame(list, 508, 98, 6) { Margin = new Padding(0, 0, 0, 4) }, Theme.Row(edit, remove, up, down, copy), Theme.Row(reset, listFile), Theme.Row(export, open, showFile) });
+                header, new Frame(list, 508, 98, 6) { Margin = new Padding(0, 0, 0, 4) }, Theme.Row(edit, remove, up, down, copy), Theme.Row(reset, listFile), Theme.Row(syncSwitch, tool), Theme.Row(export, open, showFile) });
             ShowSizes(-1);
         }
 
@@ -421,17 +424,39 @@ namespace SizeSwitch
         void Export()
         {
             if (cfg.MenuSizes.Count == 0) { Say(note, "Add at least one size first.", true); return; }
+            if (!cfg.SyncTool && !cfg.SyncAsked)
+            {
+                var add = Prompt.Choose(this, "Smooth for other players?",
+                    "Smooth resizing only looks smooth to you. Other players see you sink into the floor or float until your size catches up.\n\n" +
+                    "To fix that, include the smooth sync tool. After importing the package, click your avatar in Unity and run Tools > SizeSwitch > Add smooth sync to avatar, once per avatar. It uses 9 synced bits.",
+                    "Include it", "Export without it", "Don't ask again", out var never);
+                if (add == null) return;
+                cfg.SyncAsked = never; if (add.Value) syncSwitch.Checked = true; Save();
+            }
             var n = Exporter.SafeName(cfg.AvatarName); Save();
             using (var d = new SaveFileDialog { Filter = "Unity package|*.unitypackage", FileName = n + " Size Menu.unitypackage", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) })
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
-                try { Exporter.Write(d.FileName, n, cfg.MenuSizes, cfg.ResetButton); }
+                try { Exporter.Write(d.FileName, n, cfg.MenuSizes, cfg.ResetButton, cfg.SyncTool); }
                 catch (Exception ex) { Say(note, "Couldn't save the package: " + ex.Message, true); return; }
                 string problem = null;
                 if (cfg.ListFile) try { Exporter.WriteList(Path.ChangeExtension(d.FileName, ".txt"), n, cfg.MenuSizes, cfg.ResetButton); } catch (Exception ex) { problem = ex.Message; }
                 lastExport = d.FileName; showFile.Visible = true;
                 Say(note, "Saved. Import it in Unity, drag \"" + (n.Length > 24 ? "the prefab" : n + " Size Menu") + "\" onto your avatar, then upload. If the buttons do nothing in VRChat, use Options > OSC > Reset Config.");
+                if (cfg.SyncTool) Say(note, "Saved. Import it in Unity and drag \"" + (n.Length > 24 ? "the prefab" : n + " Size Menu") + "\" onto your avatar. Then run Tools > SizeSwitch > Add smooth sync to avatar, and upload.");
                 if (problem != null) Say(note, "The Unity package was saved, but the backup file wasn't: " + problem, true);
+            }
+        }
+
+        void SaveTool()
+        {
+            using (var d = new SaveFileDialog { Filter = "Unity package|*.unitypackage", FileName = "SizeSwitch Smooth Sync.unitypackage", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                try { Exporter.WriteTool(d.FileName); }
+                catch (Exception ex) { Say(note, "Couldn't save the tool: " + ex.Message, true); return; }
+                lastExport = d.FileName; showFile.Visible = true;
+                Say(note, "Saved. Import it in Unity, click your avatar, then run Tools > SizeSwitch > Add smooth sync to avatar and upload. It uses 9 synced bits.");
             }
         }
 

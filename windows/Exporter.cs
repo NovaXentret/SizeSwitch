@@ -24,7 +24,7 @@ namespace SizeSwitch
             return s.Length == 0 ? "Avatar" : s.Length > 60 ? s.Substring(0, 60).Trim() : s;
         }
 
-        public static void Write(string file, string avatarName, IList<Size> sizes, bool resetButton)
+        public static void Write(string file, string avatarName, IList<Size> sizes, bool resetButton, bool syncTool = false)
         {
             if (sizes.Count == 0) throw new InvalidOperationException("Add at least one size first.");
             var name = SafeName(avatarName);
@@ -85,7 +85,29 @@ namespace SizeSwitch
                     Tar(gz, id + "/asset.meta", IconMeta(id));
                     Tar(gz, id + "/pathname", "Assets/SizeSwitch/Icons/" + icon + ".png");
                 }
+                if (syncTool) AddTool(gz);
                 gz.Write(new byte[1024], 0, 1024);
+            }
+        }
+
+        /// <summary>A package with only the Unity tool that makes smooth resizing look right to other players.</summary>
+        public static void WriteTool(string file)
+        {
+            using (var fs = File.Create(file))
+            using (var gz = new GZipStream(fs, CompressionMode.Compress)) { AddTool(gz); gz.Write(new byte[1024], 0, 1024); }
+        }
+        static void AddTool(Stream gz)
+        {
+            foreach (var f in new[] { "SizeSwitchSync.cs", "SizeSwitch.Sync.Editor.asmdef" })
+            {
+                var id = Guid32("SizeSwitch|sync|" + f);
+                Tar(gz, id + "/", null);
+                using (var r = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream(f))
+                { var b = new byte[r.Length]; Fill(r, b, b.Length); TarBytes(gz, id + "/asset", b); }
+                Tar(gz, id + "/asset.meta", "fileFormatVersion: 2\nguid: " + id + "\n" + (f.EndsWith(".cs")
+                    ? "MonoImporter:\n  externalObjects: {}\n  serializedVersion: 2\n  defaultReferences: []\n  executionOrder: 0\n  icon: {instanceID: 0}\n"
+                    : "AssemblyDefinitionImporter:\n  externalObjects: {}\n") + "  userData: \n  assetBundleName: \n  assetBundleVariant: \n");
+                Tar(gz, id + "/pathname", "Assets/SizeSwitch/Smooth Sync/Editor/" + f);
             }
         }
 
@@ -282,7 +304,8 @@ namespace SizeSwitch
             Action<int, string> put = (at, s) => Encoding.ASCII.GetBytes(s).CopyTo(h, at);
             put(0, path);
             put(100, content == null ? "0000755\0" : "0000644\0"); put(108, "0000000\0"); put(116, "0000000\0");
-            put(124, Convert.ToString(data.Length, 8).PadLeft(11, '0') + "\0"); put(136, "00000000000\0");
+            put(124, Convert.ToString(data.Length, 8).PadLeft(11, '0') + "\0"); // Unity only notices that a file changed if its date did.
+            put(136, Convert.ToString((long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds, 8).PadLeft(11, '0') + "\0");
             put(148, "        "); put(156, content == null ? "5" : "0"); put(257, "ustar\0"); put(263, "00");
             put(148, Convert.ToString(h.Sum(b => (int)b), 8).PadLeft(6, '0') + "\0 ");
             o.Write(h, 0, 512); o.Write(data, 0, data.Length);

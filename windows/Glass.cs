@@ -338,7 +338,8 @@ namespace SizeSwitch
     /// <summary>A yes/no question in the app's own style.</summary>
     class Prompt : Form
     {
-        Prompt(string title, string text, string yes)
+        readonly Switch never;
+        Prompt(string title, string text, string yes, string other = "Cancel", string dontAsk = null)
         {
             Text = title; BackColor = Color.FromArgb(26, 23, 52); ForeColor = Theme.Text; Font = Theme.Body; AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent;
@@ -347,15 +348,30 @@ namespace SizeSwitch
             var body = Theme.Lbl(text, Theme.Dim); body.AutoSize = false;
             var size = TextRenderer.MeasureText(text, Theme.Body, new System.Drawing.Size(w - 2 * pad, 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
             body.SetBounds(pad, Theme.S(54), w - 2 * pad, size.Height + Theme.S(6));
-            var ok = Theme.Btn(yes, true); var no = Theme.Btn("Cancel"); ok.DialogResult = DialogResult.OK; no.DialogResult = DialogResult.Cancel;
-            AcceptButton = ok; CancelButton = no;
-            var y = body.Bottom + Theme.S(16); var a = ok.GetPreferredSize(System.Drawing.Size.Empty); var b = no.GetPreferredSize(System.Drawing.Size.Empty);
+            var ok = Theme.Btn(yes, true); var no = Theme.Btn(other); ok.DialogResult = DialogResult.OK; no.DialogResult = dontAsk == null ? DialogResult.Cancel : DialogResult.No;
+            AcceptButton = ok; if (dontAsk == null) CancelButton = no;
+            var y = body.Bottom + Theme.S(16);
+            if (dontAsk != null)
+            {
+                never = Theme.Check(dontAsk, false); never.Location = new Point(pad, y - Theme.S(6)); Controls.Add(never); y += Theme.S(34);
+                KeyPreview = true; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) DialogResult = DialogResult.Cancel; };
+            }
+ var a = ok.GetPreferredSize(System.Drawing.Size.Empty); var b = no.GetPreferredSize(System.Drawing.Size.Empty);
             no.Location = new Point(w - pad - b.Width, y); ok.Location = new Point(no.Left - Theme.S(8) - a.Width, y);
             ClientSize = new System.Drawing.Size(w, y + a.Height + Theme.S(20));
             Controls.AddRange(new Control[] { h, body, ok, no });
             HandleCreated += (s, e) => Native.DarkTitleBar(this);
         }
         public static bool Ask(IWin32Window owner, string title, string text, string yes) { using (var p = new Prompt(title, text, yes)) return p.ShowDialog(owner) == DialogResult.OK; }
+        /// <summary>True for yes, false for the other choice, null if the person closed the question.</summary>
+        public static bool? Choose(IWin32Window owner, string title, string text, string yes, string other, string dontAsk, out bool dontAskAgain)
+        {
+            using (var p = new Prompt(title, text, yes, other, dontAsk))
+            {
+                var r = p.ShowDialog(owner); dontAskAgain = p.never.Checked;
+                return r == DialogResult.OK ? true : r == DialogResult.No ? false : (bool?)null;
+            }
+        }
     }
 
     class DarkMenu : ProfessionalColorTable
