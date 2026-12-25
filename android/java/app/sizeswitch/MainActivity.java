@@ -26,7 +26,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private Ui ui; private Engine engine;
     private TextView big, small, status, statusHelp, resets, seconds, note; private View dot; private Button ft, m, clear;
-    private EditText feet, inches, meters; private Switch smooth, keep; private SeekBar speed; private LinearLayout presets, hosts;
+    private EditText feet, inches, meters; private Switch smooth, keep; private SeekBar speed; private LinearLayout presets, hosts, news; private TextView newsText, newsNote; private Button get;
     private Double typed; private boolean typedMeters, filling, showing; private String hostsShown = "", noteShown = "";
 
     @Override protected void onCreate(Bundle b) {
@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
         engine = Engine.get(this); ui = new Ui(this);
         getWindow().setBackgroundDrawable(new Ui.Mesh()); getWindow().setStatusBarColor(Color.TRANSPARENT); getWindow().setNavigationBarColor(0xFF14102A);
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setClipToPadding(false);
-        LinearLayout page = ui.column(header(), heightCard(), smoothCard(), presetCard(), connectionCard(), credits()); page.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(20));
+        LinearLayout page = ui.column(header(), newsCard(), heightCard(), smoothCard(), presetCard(), connectionCard(), credits()); page.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(20));
         page.setFocusableInTouchMode(true); // So the keyboard doesn't open by itself.
         LinearLayout mid = ui.row(page); mid.setGravity(Gravity.CENTER_HORIZONTAL);
         // On a tablet or in a headset the page stays a comfortable width.
@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
         super.onStart(); showing = true;
         engine.show(this::refresh); engine.hold(true, true);
         if (engine.keepRunning()) startKeeping();
+        engine.update.look();
         refresh();
     }
     @Override protected void onStop() { showing = false; engine.show(null); engine.hold(true, false); super.onStop(); }
@@ -74,6 +75,19 @@ public class MainActivity extends Activity {
         statusHelp = ui.text("", 13, Ui.DIM, false);
         return ui.column(ui.row(ui.with(label, ui.share(0)), pill), ui.with(ui.row(ui.with(sizes, ui.share(0)), units), ui.wide(0, 4)), ui.with(statusHelp, ui.wide(0, 4)));
     }
+
+    private View newsCard() {
+        newsText = ui.title(""); newsNote = ui.text("", 14, Ui.DIM, false); get = ui.button("Update now", true); get.setOnClickListener(v -> update());
+        Button about = ui.button("What's new", false); about.setOnClickListener(v -> browse(Update.PAGE));
+        news = (LinearLayout) ui.card(newsText, newsNote, ui.with(ui.row(ui.with(get, ui.share(0)), ui.with(about, ui.share(10))), ui.wide(0, 10))); news.setVisibility(View.GONE);
+        return news;
+    }
+    private void update() {
+        if (getPackageManager().canRequestPackageInstalls()) { engine.update.install(); return; }
+        new AlertDialog.Builder(this).setTitle("Let SizeSwitch update itself?").setMessage("Android needs your permission once. On the next screen, turn on the switch for SizeSwitch, come back here, and tap Update now again.").setNegativeButton("Cancel", null)
+                .setPositiveButton("Open settings", (x, w) -> { try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + getPackageName()))); } catch (Exception e) { browse(Update.PAGE); } }).show();
+    }
+    private void browse(String url) { try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))); } catch (Exception e) { say("No browser found. It's at github.com/NovaXentret/SizeSwitch."); } }
 
     private View heightCard() {
         feet = ui.number("Feet", false); inches = ui.number("Inches", true); meters = ui.number("Meters", true);
@@ -138,10 +152,11 @@ public class MainActivity extends Activity {
         return ui.card(ui.title("VRChat"), hosts, ui.with(add, ui.wide(0, 10)), ui.with(keep, ui.wide(0, 8)), why);
     }
     private View credits() {
-        TextView who = ui.text("Idea, design and testing by NovaXentret.\nCode written with Claude.", 13, Ui.DIM, false); who.setGravity(Gravity.CENTER);
+        TextView who = ui.text("Idea, design and testing by NovaXentret.\nCode written with Claude.\nVersion " + engine.update.mine, 13, Ui.DIM, false); who.setGravity(Gravity.CENTER);
         TextView site = ui.text("View on GitHub", 14, 0xFFBEA5FF, true); site.setGravity(Gravity.CENTER); site.setMinHeight(ui.dp(48));
-        site.setOnClickListener(v -> { try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/NovaXentret/SizeSwitch"))); } catch (Exception e) { say("No browser found. It's at github.com/NovaXentret/SizeSwitch."); } });
-        return ui.column(ui.with(who, ui.wide(0, 18)), ui.with(site, ui.wide(0, 0)));
+        site.setOnClickListener(v -> browse("https://github.com/NovaXentret/SizeSwitch"));
+        Switch look = sw("Check for updates"); look.setChecked(engine.update.on()); look.setOnCheckedChangeListener((v, on) -> engine.update.setOn(on));
+        return ui.column(ui.with(look, ui.wide(0, 12)), ui.with(who, ui.wide(0, 18)), ui.with(site, ui.wide(0, 0)));
     }
     private void showHosts() {
         Link l = engine.link; if (l == null) return;
@@ -164,7 +179,7 @@ public class MainActivity extends Activity {
         @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
         @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
         @Override public void afterTextChanged(android.text.Editable e) {
-            if (filling) return; typedMeters = metric; dirty = true; typed = readBoxes();
+            if (filling) return; typedMeters = metric; dirty = true; limit(); typed = readBoxes();
         }
     }
     private static String str(EditText e) { return e.getText().toString().trim(); }
@@ -175,6 +190,16 @@ public class MainActivity extends Activity {
         if (typedMeters) return Units.number(str(meters));
         Double f = Units.number(str(feet)), i = Units.number(str(inches)); return f == null || i == null ? null : (f + i / 12) * Units.M_PER_FT;
     }
+    /** Keeps what's being typed within what VRChat supports. Too small is only fixed at the end, because 0.5 starts with 0. */
+    private void limit() {
+        if (typedMeters) { Double v = Units.number(str(meters)); if (v != null && v > Units.MAX) { put(meters, Units.meters(Units.MAX)); say(LIMITS); } return; }
+        String[] most = Units.split(Units.MAX); Double f = Units.number(str(feet)), i = Units.number(str(inches));
+        if (i != null && i > 12) { put(inches, "12"); i = 12.0; say("Inches go up to 12."); }
+        if (f != null && f * Units.M_PER_FT > Units.MAX) { put(feet, most[0]); f = Double.valueOf(most[0]); say(LIMITS); }
+        if (f != null && i != null && (f + i / 12) * Units.M_PER_FT > Units.MAX) { put(feet, most[0]); put(inches, most[1]); say(LIMITS); }
+    }
+    private static final String LIMITS = "Heights go from 0.1 m to 100 m (about 4 inches to 328 ft).";
+    private void put(EditText e, String s) { if (str(e).equals(s)) return; filling = true; e.setText(s); e.setSelection(e.length()); filling = false; }
     private boolean dirty;
     /** Fills in the other box once you're done with one. */
     private void commit() {
@@ -189,7 +214,11 @@ public class MainActivity extends Activity {
         commit(); boolean empty = empty();
         Double h = empty ? engine.control.current() : typed;
         if (h == null) { say(empty ? "Type a height first." : "Couldn't read that height. Check for an extra decimal point."); return null; }
-        if (!Units.inRange(h)) { say("VRChat supports 0.1 m to 100 m (about 4 inches to 328 ft)."); return null; }
+        if (!Units.inRange(h)) {
+            if (empty) { say(LIMITS); return null; }
+            h = typed = Math.max(Units.MIN, Math.min(Units.MAX, h));
+            String[] fi = Units.split(h); put(feet, fi[0]); put(inches, fi[1]); put(meters, Units.meters(h));
+        }
         return h;
     }
     private boolean ready() { Link l = engine.link; if (l != null && l.target() != null) return true; say("Not connected to VRChat yet. See the VRChat section below."); return false; }
@@ -233,6 +262,8 @@ public class MainActivity extends Activity {
         else { s = "Looking for VRChat"; color = Ui.WAIT; help = "In VRChat, turn on Action Menu > Options > OSC."; }
         set(status, s); set(statusHelp, help); statusHelp.setVisibility(help.isEmpty() ? View.GONE : View.VISIBLE);
         if (dot.getTag() == null || (Integer) dot.getTag() != color) { dot.setTag(color); dot.setBackground(ui.box(color, 0, 9)); }
+        Update u = engine.update; String v = u.found(); news.setVisibility(v == null ? View.GONE : View.VISIBLE);
+        if (v != null) { set(newsText, "SizeSwitch " + v + " is available"); set(newsNote, u.note.isEmpty() ? "You have " + u.mine + ". Your settings will stay." : u.note); get.setEnabled(!u.busy); get.setAlpha(u.busy ? .5f : 1); }
         Double custom = c.custom(), to = c.resetsTo();
         set(resets, to == null ? "Reset goes to the avatar's own size" : "Reset goes to " + (custom != null ? "your default, " : "the avatar's own size, ") + Units.feet(to) + " (" + Units.meters2(to) + ")"); clear.setVisibility(custom != null ? View.VISIBLE : View.GONE);
         filling = true; smooth.setChecked(c.isSmooth()); keep.setChecked(engine.keepRunning()); filling = false;

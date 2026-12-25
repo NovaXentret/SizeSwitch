@@ -34,6 +34,10 @@ Leave "World Size" in the project. It doesn't go on the avatar.
 Until about 4 seconds after a resize, others won't see you crouch or sit properly.
 To remove it, delete "SizeSwitch Smooth Sync" from the avatar and upload again.
 
+UPDATES
+SizeSwitch looks for a new version on GitHub when it starts and every 12 hours, and shows a button if there is one.
+To turn that off, right-click its icon by the clock and untick "Check for updates".
+
 FIXING A MENU
 Select a size and click Edit (or double-click it), fix it, then create the package again.
 "Open..." loads a saved menu back into the list. It takes a Unity package made by SizeSwitch,

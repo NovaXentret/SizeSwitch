@@ -68,6 +68,8 @@ namespace SizeSwitch
         void Take(double? v, TextBox from, TextBox other, Func<double, string> show)
         {
             var empty = from.Text.Trim() == "";
+            // Out of range goes to the nearest height VRChat supports. Only once typing is done, since 305 might become 305cm.
+            if (v != null && !Units.InRange(v.Value)) { v = Math.Max(Units.Min, Math.Min(Units.Max, v.Value)); from.Text = from == feet ? Units.Feet(v.Value) : Units.Meters(v.Value); }
             value = v; bad = v == null && !empty;
             other.Text = v == null ? "" : show(v.Value);
             from.ForeColor = bad ? Theme.Bad : Theme.Text; other.ForeColor = Theme.Text;
@@ -143,12 +145,13 @@ namespace SizeSwitch
             note.AutoSize = false; note.Size = new System.Drawing.Size(Theme.S(530), Theme.S(38)); note.Location = new Point(Theme.S(16), Theme.S(682 - Backdrop.Footer + 9));
             var credit = Theme.Lbl("Idea, design and testing by NovaXentret. Code written with Claude.", Theme.Dim, Theme.Small);
             credit.Margin = new Padding(0); credit.Location = new Point(Theme.S(16), Theme.S(682 - 23));
-            var site = Theme.Lbl("View on GitHub", Color.FromArgb(190, 165, 255), Theme.Small); site.Cursor = Cursors.Hand;
+            site = Theme.Lbl("View on GitHub", Color.FromArgb(190, 165, 255), Theme.Small); site.Cursor = Cursors.Hand;
             site.Location = new Point(ClientSize.Width - Theme.S(16) - site.PreferredWidth, credit.Top);
             site.Click += (s, e) => { try { Process.Start("https://github.com/NovaXentret/SizeSwitch"); } catch { } };
+            getUpdate.Font = Theme.Small; getUpdate.Tall = 26; getUpdate.Visible = false; getUpdate.Click += (s, e) => { try { Process.Start(NewVersion.Page); } catch { } };
             heightPage = Column(26, Backdrop.Header + 72); menuPage = Column(26, Backdrop.Header + 70);
             BuildHeight(); BuildMenu();
-            Controls.AddRange(new Control[] { pill, units, status, now, nowOther, tabs, heightPage, menuPage, note, credit, site });
+            Controls.AddRange(new Control[] { pill, units, status, now, nowOther, tabs, heightPage, menuPage, note, credit, site, getUpdate });
             Show(true);
             ResumeLayout(true);
             HandleCreated += (s, e) => Native.DarkTitleBar(this); presets.HandleCreated += (s, e) => Native.DarkScrollbars(presets);
@@ -166,7 +169,9 @@ namespace SizeSwitch
                     try { link.Start(); } catch (Exception ex) { Ui(() => Say(note, "Couldn't open a network port: " + ex.Message, true)); }
                 }) { IsBackground = true }.Start();
                 if (cfg.OldPort) TryOldPort(true);
+                CheckForUpdate();
             };
+            daily.Tick += (s, e) => CheckForUpdate(); daily.Start();
             FormClosing += (s, e) =>
             {
                 // Only the X button hides it. Quit, Windows shutting down and so on really close it.
@@ -179,6 +184,27 @@ namespace SizeSwitch
             FormClosing += (s, e) => { if (e.Cancel) return; tray.Visible = false; Hide(); Save(); tick.Stop(); height.Stop(); link.Dispose(); };
         }
 
+        readonly FlatButton getUpdate = Theme.Btn("", true); GlassLabel site; bool balloonIsUpdate;
+        readonly Timer daily = new Timer { Interval = 12 * 3600 * 1000 };
+        /// <summary>Shows a button if GitHub has a newer version. Stays quiet if it can't tell.</summary>
+        void CheckForUpdate()
+        {
+            if (!cfg.Updates) return;
+            new System.Threading.Thread(() =>
+            {
+                var v = NewVersion.Newer(); if (v == null) return;
+                Ui(() =>
+                {
+                    if (!cfg.Updates) return;
+                    getUpdate.Text = "Get version " + v; getUpdate.Size = getUpdate.GetPreferredSize(System.Drawing.Size.Empty);
+                    getUpdate.Location = new Point(ClientSize.Width - Theme.S(14) - getUpdate.Width, Theme.S(682 - 30)); site.Visible = false; getUpdate.Visible = true;
+                    if (Visible) Say(note, "SizeSwitch " + v + " is available. Click \"Get version " + v + "\" to download it.");
+                    else if (cfg.Announced != v) { balloonIsUpdate = true; tray.ShowBalloonTip(6000, "SizeSwitch " + v + " is available", "Click here to download it.", ToolTipIcon.None); }
+                    cfg.Announced = v; Save();
+                });
+            }) { IsBackground = true }.Start();
+        }
+
         void BuildTray()
         {
             var menu = new ContextMenuStrip { Renderer = new ToolStripProfessionalRenderer(new DarkMenu()), ForeColor = Theme.Text, Font = Theme.Body };
@@ -187,11 +213,12 @@ namespace SizeSwitch
             menu.Items.Add("Reset height", null, (s, e) => height.Reset());
             var smooth = new ToolStripMenuItem("Smooth resizing"); smooth.Click += (s, e) => smoothSwitch.Checked = !smoothSwitch.Checked; menu.Items.Add(smooth);
             menu.Items.Add(new ToolStripSeparator());
+            var updates = new ToolStripMenuItem("Check for updates") { Checked = cfg.Updates }; updates.Click += (s, e) => { cfg.Updates = updates.Checked = !cfg.Updates; Save(); if (cfg.Updates) CheckForUpdate(); else { getUpdate.Visible = false; site.Visible = true; } }; menu.Items.Add(updates);
             menu.Items.Add("Quit", null, (s, e) => { quitting = true; Close(); });
             menu.Opening += (s, e) => smooth.Checked = smoothSwitch.Checked;
             tray.Text = "SizeSwitch"; tray.Icon = Icon; tray.ContextMenuStrip = menu; tray.Visible = true;
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Reveal(); };
-            tray.BalloonTipClicked += (s, e) => Reveal();
+            tray.BalloonTipClicked += (s, e) => { if (balloonIsUpdate) try { Process.Start(NewVersion.Page); } catch { } else Reveal(); balloonIsUpdate = false; };
         }
         public void ShowFromAnywhere() => Ui(Reveal);
         void Reveal() { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Refresh2(); Activate(); }

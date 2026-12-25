@@ -19,14 +19,14 @@ final class Engine {
     final SharedPreferences prefs;
     final List<Size> presets = new ArrayList<>();
     private final Context app; private final Handler main = new Handler(Looper.getMainLooper());
-    Control control; Link link;
+    Control control; Link link; final Update update;
     private WifiManager.MulticastLock multicast;
     private Runnable screen; private boolean queued;
     /** The service and the screen each hold it open. */
     private boolean screenOpen, keep;
 
     private Engine(Context c) {
-        app = c; prefs = c.getSharedPreferences("sizeswitch", 0);
+        app = c; prefs = c.getSharedPreferences("sizeswitch", 0); update = new Update(c, prefs, this::changed);
         String saved = prefs.getString("presets", null);
         if (saved == null) for (int ft : new int[]{1, 3, 5, 6, 8, 10, 15, 20}) presets.add(new Size(ft + " ft", ft * Units.M_PER_FT));
         else for (String l : saved.split("\n")) { int t = l.indexOf('\t'); if (t > 0) try { double m = Double.parseDouble(l.substring(0, t)); if (Units.inRange(m)) presets.add(new Size(l.substring(t + 1), m)); } catch (NumberFormatException e) { } }

@@ -41,6 +41,12 @@ Closing the window keeps it running by the clock. Right-click its icon to quit.
 
 It can also control VRChat on a PC. A PC doesn't share your current height with other devices, though, so it may stay blank until your height or avatar changes.
 
+### Updates
+
+Both apps look for a new version on GitHub, at most about twice a day while they're open. The Windows app shows a button that opens the download page. The Android app can download and install the update itself: tap **Update now**. The first time, Android asks you to allow SizeSwitch to install apps.
+
+The check only asks GitHub for the latest release. To turn it off, use **Check for updates** at the bottom of the Android app, or right-click the Windows app's icon by the clock.
+
 ### Adding the size menu to an avatar
 
 You need [VRCFury](https://vrcfury.com) in the avatar's Unity project.
